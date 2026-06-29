@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#6c63ff">
+    <!-- iOS support for PWA -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FitTrack">
+    <link rel="apple-touch-icon" href="./icons/icon-192.svg">
+    <title>FitTrack Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tile: #1a1a2e;
+            --bg-tile-hover: #1e1e35;
+            --accent-primary: #6c63ff;
+            --accent-secondary: #ff6584;
+            --accent-green: #43e97b;
+            --accent-orange: #f6a623;
+            --accent-cyan: #00d4ff;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b8;
+            --text-muted: #5a5a7a;
+            --border: #2a2a45;
+            --border-glow: rgba(108, 99, 255, 0.3);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --gradient-purple: linear-gradient(135deg, #6c63ff, #a855f7);
+            --gradient-green: linear-gradient(135deg, #43e97b, #38f9d7);
+            --gradient-orange: linear-gradient(135deg, #f6a623, #f093fb);
+            --gradient-blue: linear-gradient(135deg, #00d4ff, #6c63ff);
+            --gradient-red: linear-gradient(135deg, #ff6584, #ff8e53);
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(108, 99, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(255, 101, 132, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 212, 255, 0.03) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 10, 15, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+        }
+
+        .header-inner {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-purple);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 20px rgba(108, 99, 255, 0.4);
+        }
+
+        .logo-text {
+            font-size: 22px;
+            font-weight: 800;
+            background: var(--gradient-purple);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .header-nav {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+            background: rgba(108, 99, 255, 0.1);
+        }
+
+        .nav-btn.active {
+            background: var(--gradient-purple);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 0 15px rgba(108, 99, 255, 0.4);
+        }
+
+        .header-date {
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        main {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .row-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .row-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .dashboard-row {
+            display: grid;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .row-1 {
+            grid-template-columns: 200px 1fr 1.5fr;
+        }
+
+        .row-2 {
+            grid-template-columns: 1.2fr 1fr;
+            min-height: 520px;
+        }
+
+        .row-3 {
+            grid-template-columns: 1fr 1.5fr;
+            min-height: 480px;
+        }
+
+        /* ===== TILES ===== */
+        .tile {
+            background: var(--bg-tile);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .tile::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tile:hover::before {
+            opacity: 1;
+        }
+
+        .tile:hover {
+            border-color: var(--border-glow);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(108, 99, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .tile-purple::before { background: var(--gradient-purple); }
+        .tile-green::before { background: var(--gradient-green); }
+        .tile-orange::before { background: var(--gradient-orange); }
+        .tile-blue::before { background: var(--gradient-blue); }
+        .tile-red::before { background: var(--gradient-red); }
+
+        .tile-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .tile-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tile-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .icon-purple { background: rgba(108, 99, 255, 0.2); }
+        .icon-green { background: rgba(67, 233, 123, 0.2); }
+        .icon-orange { background: rgba(246, 166, 35, 0.2); }
+        .icon-blue { background: rgba(0, 212, 255, 0.2); }
+        .icon-red { background: rgba(255, 101, 132, 0.2); }
+
+        .tile-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+
+        .tile-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .badge-live {
+            background: rgba(67, 233, 123, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(67, 233, 123, 0.3);
+        }
+
+        .badge-ai {
+            background: rgba(108, 99, 255, 0.15);
+            color: var(--accent-primary);
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            animation: pulse-badge 2s infinite;
+        }
+
+        @keyframes pulse-badge {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* ===== ROW 1 TILE 1 - Current Weight ===== */
+        .current-weight-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            padding: 8px 0;
+        }
+
+        .weight-ring {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 12px;
+        }
+
+        .weight-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .weight-ring-bg {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 6;
+        }
+
+        .weight-ring-progress {
+            fill: none;
+            stroke: url(#weightGradient);
+            stroke-width: 6;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .weight-ring-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .weight-value {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        .weight-unit {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .weight-meta {
+            text-align: center;
+        }
+
+        .weight-change {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .weight-change.positive { color: var(--accent-green); }
+        .weight-change.negative { color: var(--accent-secondary); }
+
+        .weight-date {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .bmi-badge {
+            margin-top: 10px;
+            background: rgba(108, 99, 255, 0.1);
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent-primary);
+        }
+
+        /* ===== ROW 1 TILE 2 - Daily Weight Tracker ===== */
+        .unit-toggle {
+            display: flex;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 3px;
+            border: 1px solid var(--border);
+        }
+
+        .unit-btn {
+            padding: 4px 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .unit-btn.active {
+            background: var(--gradient-purple);
+            color: white;
+        }
+
+        .weight-input-section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        .input-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .weight-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .styled-input {
+            flex: 1;
+            background: var(--bg-tile);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .styled-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.15);
+        }
+
+        .styled-input::placeholder {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        .btn-primary {
+            padding: 10px 18px;
+            background: var(--gradient-purple);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            box-shadow: 0 4px 15px rgba(108, 99, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(108, 99, 255, 0.45);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            padding: 8px 14px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            background: rgba(108, 99, 255, 0.05);
+        }
+
+        .weight-log {
+            max-height: 160px;
+            overflow-y: auto;
+        }
+
+        .weight-log::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .weight-log::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+            border-radius: 2px;
+        }
+
+        .weight-log::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .log-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            background: var(--bg-secondary);
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .log-entry:first-child {
+            border-color: rgba(108, 99, 255, 0.3);
+            background: rgba(108, 99, 255, 0.05);
+        }
+
+        .log-entry:hover {
+            border-color: var(--border);
+        }
+
+        .log-date {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .log-weight {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .log-diff {
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .diff-up { color: var(--accent-secondary); }
+        .diff-down { color: var(--accent-green); }
+        .diff-same { color: var(--text-muted); }
+
+        /* ===== ROW 1 TILE 3 - Goal Weight & Graph ===== */
+        .goal-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .goal-stat {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .goal-stat-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 4px;
+        }
+
+        .goal-stat-value {
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .goal-stat-sub {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .goal-input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 160px;
+        }
+
+        .chart-container canvas {
+            border-radius: 8px;
+        }
+
+        /* ===== ROW 2 TILE 1 - Nutrition Tracker ===== */
+        .nutrition-tile {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .macro-overview {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .macro-card {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .macro-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+        }
+
+        .macro-protein::after { background: var(--gradient-blue); }
+        .macro-carbs::after { background: var(--gradient-orange); }
+        .macro-fats::after { background: var(--gradient-red); }
+        .macro-alcohol::after { background: linear-gradient(135deg, #a855f7, #ec4899); }
+
+        .macro-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 3px;
+        }
+
+        .macro-value {
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .macro-value.protein { color: var(--accent-cyan); }
+        .macro-value.carbs { color: var(--accent-orange); }
+        .macro-value.fats { color: var(--accent-secondary); }
+        .macro-value.alcohol { color: #a855f7; }
+
+        .macro-goal {
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .macro-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .macro-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.8s ease;
+        }
+
+        .fill-protein { background: var(--accent-cyan); }
+        .fill-carbs { background: var(--accent-orange); }
+        .fill-fats { background: var(--accent-secondary); }
+        .fill-alcohol { background: #a855f7; }
+
+        .calorie-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border);
+        }
+
+        .calorie-info {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .calorie-count {
+            font-size: 28px;
+            font-weight: 800;
+            background: var(--gradient-orange);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .calorie-label {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .calorie-goal-info {
+            text-align: right;
+        }
+
+        .calorie-remaining {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-green);
+        }
+
+        .calorie-goal-text {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .nutrition-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 12px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .nutrition-tab {
+            flex: 1;
+            padding: 6px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .nutrition-tab.active {
+            background: var(--gradient-purple);
+            color: white;
+        }
+
+        .nutrition-section {
+            display: none;
+        }
+
+        .nutrition-section.active {
+            display: block;
+        }
+
+        .nutrient-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .nutrient-grid::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .nutrient-grid::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .nutrient-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+        }
+
+        .nutrient-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .nutrient-amount {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nutrient-input {
+            width: 65px;
+            background: var(--bg-tile);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px 6px;
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 600;
+            text-align: right;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .nutrient-input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .nutrient-unit {
+            font-size: 10px;
+            color: var(--text-muted);
+            width: 20px;
+        }
+
+        .add-meal-btn {
+            width: 100%;
+            padding: 10px;
+            background: rgba(108, 99, 255, 0.1);
+            border: 1px dashed rgba(108, 99, 255, 0.4);
+            border-radius: 8px;
+            color: var(--accent-primary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .add-meal-btn:hover {
+            background: rgba(108, 99, 255, 0.2);
+            border-color: var(--accent-primary);
+        }
+
+        .paste-zone {
+            background: var(--bg-secondary);
+            border: 2px dashed rgba(108, 99, 255, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 8px;
+            transition: all 0.2s;
+        }
+
+        .paste-zone:hover {
+            border-color: var(--accent-primary);
+            background: rgba(108, 99, 255, 0.05);
+        }
+
+        .paste-zone-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .paste-area {
+            width: 100%;
+            background: var(--bg-tile);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text-primary);
+            font-size: 12px;
+            min-height: 60px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .paste-area:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .paste-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .btn-parse {
+            flex: 1;
+            padding: 8px;
+            background: var(--gradient-green);
+            border: none;
+            border-radius: 8px;
+            color: var(--bg-primary);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-parse:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        /* ===== ROW 2 TILE 2 - AI ===== */
+        .ai-tile {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ai-header-info {
+            background: rgba(108, 99, 255, 0.08);
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .ai-header-info strong {
+            color: var(--accent-primary);
+        }
+
+        .ai-messages {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 4px;
+            min-height: 300px;
+            max-height: 340px;
+        }
+
+        .ai-messages::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .ai-messages::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .message {
+            display: flex;
+            gap: 8px;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .avatar-ai {
+            background: var(--gradient-purple);
+            box-shadow: 0 0 10px rgba(108, 99, 255, 0.3);
+        }
+
+        .avatar-user {
+            background: var(--gradient-green);
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .message.ai .message-bubble {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            border-radius: 12px 12px 12px 3px;
+        }
+
+        .message.user .message-bubble {
+            background: rgba(108, 99, 255, 0.15);
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            color: var(--text-primary);
+            border-radius: 12px 12px 3px 12px;
+        }
+
+        .message-bubble strong {
+            color: var(--text-primary);
+        }
+
+        .copy-bubble-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 8px;
+            padding: 5px 10px;
+            background: rgba(108, 99, 255, 0.15);
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            border-radius: 6px;
+            color: var(--accent-primary);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-bubble-btn:hover {
+            background: rgba(108, 99, 255, 0.25);
+        }
+
+        .ai-typing {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            animation: typing 1.2s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        .ai-input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .ai-input {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .ai-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1);
+        }
+
+        .ai-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn-send {
+            padding: 10px 16px;
+            background: var(--gradient-purple);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(108, 99, 255, 0.3);
+        }
+
+        .btn-send:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(108, 99, 255, 0.45);
+        }
+
+        .ai-quick-btns {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 5px 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .quick-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            background: rgba(108, 99, 255, 0.05);
+        }
+
+        /* ===== ROW 3 TILE 1 - Workout Plan ===== */
+        .workout-tile {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .split-selector {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .split-chip {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .split-chip.active {
+            border-color: var(--accent-primary);
+            background: rgba(108, 99, 255, 0.15);
+            color: var(--accent-primary);
+        }
+
+        .split-chip:hover:not(.active) {
+            border-color: var(--border-glow);
+            color: var(--text-secondary);
+        }
+
+        .add-split-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .workout-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 240px;
+        }
+
+        .workout-list::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .workout-list::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .workout-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 6px;
+            transition: all 0.2s;
+            cursor: grab;
+        }
+
+        .workout-item:hover {
+            border-color: rgba(108, 99, 255, 0.3);
+            background: rgba(108, 99, 255, 0.03);
+        }
+
+        .workout-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .drag-handle {
+            color: var(--text-muted);
+            font-size: 14px;
+            cursor: grab;
+        }
+
+        .workout-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .workout-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .workout-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        .workout-sets-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(108, 99, 255, 0.1);
+            color: var(--accent-primary);
+            border: 1px solid rgba(108, 99, 255, 0.2);
+        }
+
+        .workout-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .icon-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
+        }
+
+        .icon-btn.edit:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .add-exercise-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        /* ===== ROW 3 TILE 2 - Progress Tracker ===== */
+        .progress-tile {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .exercise-selector-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .styled-select {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 9px 12px;
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .styled-select:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .styled-select option {
+            background: var(--bg-tile);
+        }
+
+        .log-session-form {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .form-field label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 5px;
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 4px;
+        }
+
+        .diff-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .diff-btn[data-diff="easy"].active { background: rgba(67, 233, 123, 0.15); border-color: var(--accent-green); color: var(--accent-green); }
+        .diff-btn[data-diff="medium"].active { background: rgba(246, 166, 35, 0.15); border-color: var(--accent-orange); color: var(--accent-orange); }
+        .diff-btn[data-diff="hard"].active { background: rgba(255, 101, 132, 0.15); border-color: var(--accent-secondary); color: var(--accent-secondary); }
+        .diff-btn[data-diff="max"].active { background: rgba(168, 85, 247, 0.15); border-color: #a855f7; color: #a855f7; }
+
+        .diff-btn:not(.active) { color: var(--text-muted); }
+
+        .progress-chart-area {
+            flex: 1;
+            min-height: 200px;
+            position: relative;
+        }
+
+        .chart-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .chart-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .time-filter {
+            display: flex;
+            gap: 3px;
+            background: var(--bg-secondary);
+            border-radius: 7px;
+            padding: 3px;
+            border: 1px solid var(--border);
+        }
+
+        .time-btn {
+            padding: 3px 10px;
+            border-radius: 5px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .time-btn.active {
+            background: var(--gradient-purple);
+            color: white;
+        }
+
+        .session-log-mini {
+            margin-top: 10px;
+        }
+
+        .session-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .session-date {
+            font-size: 11px;
+            color: var(--text-muted);
+            width: 80px;
+        }
+
+        .session-exercise {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            flex: 1;
+        }
+
+        .session-stats {
+            display: flex;
+            gap: 8px;
+        }
+
+        .session-stat {
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .stat-weight { color: var(--accent-primary); }
+        .stat-reps { color: var(--accent-cyan); }
+        .stat-diff-easy { color: var(--accent-green); }
+        .stat-diff-medium { color: var(--accent-orange); }
+        .stat-diff-hard { color: var(--accent-secondary); }
+        .stat-diff-max { color: #a855f7; }
+
+        /* ===== MODALS ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-overlay.hidden {
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal {
+            background: var(--bg-tile);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            width: 90%;
+            max-width: 480px;
+            box-shadow: var(--shadow);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .modal-field {
+            margin-bottom: 14px;
+        }
+
+        .modal-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* ===== TOAST ===== */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            background: var(--bg-tile);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: var(--shadow);
+            animation: slideInRight 0.3s ease;
+            min-width: 280px;
+        }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .toast-icon {
+            font-size: 16px;
+        }
+
+        .toast-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .toast.success { border-left: 3px solid var(--accent-green); }
+        .toast.info { border-left: 3px solid var(--accent-primary); }
+        .toast.warning { border-left: 3px solid var(--accent-orange); }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1200px) {
+            .row-1 { grid-template-columns: 200px 1fr 1.2fr; }
+        }
+
+        @media (max-width: 900px) {
+            .row-1 { grid-template-columns: 1fr 1fr; }
+            .row-1 .tile:last-child { grid-column: span 2; }
+            .row-2 { grid-template-columns: 1fr; }
+            .row-3 { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            main { padding: 12px; }
+            .row-1 { grid-template-columns: 1fr; }
+            .row-1 .tile:last-child { grid-column: span 1; }
+            .macro-overview { grid-template-columns: 1fr 1fr; }
+            .form-grid { grid-template-columns: 1fr 1fr; }
+            .header-date { display: none; }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 24px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .empty-state-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+            opacity: 0.5;
+        }
+
+        /* Scrollbar for all */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        .notification-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            box-shadow: 0 0 6px rgba(67, 233, 123, 0.6);
+            display: inline-block;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+    <div class="header-inner">
+        <div class="logo">
+            <div class="logo-icon">⚡</div>
+            <span class="logo-text">FitTrack Pro</span>
+        </div>
+        <nav class="header-nav">
+            <button class="nav-btn active">📊 Dashboard</button>
+            <button class="nav-btn">📅 History</button>
+            <button class="nav-btn">⚙️ Settings</button>
+        </nav>
+        <div class="header-date">
+            <span class="notification-dot"></span>
+            <span id="headerDate"></span>
+        </div>
+    </div>
+</header>
+
+<!-- MAIN DASHBOARD -->
+<main>
+
+    <!-- ROW 1 -->
+    <div class="row-label">Row 1 — Weight Tracking</div>
+    <div class="dashboard-row row-1">
+
+        <!-- R1T1: Current Weight -->
+        <div class="tile tile-purple">
+            <div class="tile-header">
+                <div class="tile-title">
+                    <div class="tile-icon icon-purple">⚖️</div>
+                    <span class="tile-name">Current Weight</span>
+                </div>
+                <span class="tile-badge badge-live">Live</span>
+            </div>
+            <div class="current-weight-display">
+                <div class="weight-ring">
+                    <svg width="110" height="110" viewBox="0 0 110 110">
+                        <defs>
+                            <linearGradient id="weightGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#6c63ff"/>
+                                <stop offset="100%" style="stop-color:#a855f7"/>
+                            </linearGradient>
+                        </defs>
+                        <circle class="weight-ring-bg" cx="55" cy="55" r="46"/>
+                        <circle class="weight-ring-progress" cx="55" cy="55" r="46"
+                            stroke-dasharray="289"
+                            stroke-dashoffset="72"
+                            id="weightRingProgress"/>
+                    </svg>
+                    <div class="weight-ring-text">
+                        <div class="weight-value" id="currentWeightDisplay">--</div>
+                        <div class="weight-unit" id="currentWeightUnit">kg</div>
+                    </div>
+                </div>
+                <div class="weight-meta">
+                    <div class="weight-change positive" id="weightChangeDisplay">No data yet</div>
+                    <div class="weight-date" id="weightDateDisplay">Add your first weigh-in</div>
+                </div>
+                <div class="bmi-badge" id="bmiBadge">BMI: --</div>
+            </div>
+        </div>
+
+        <!-- R1T2: Daily Weight Tracker -->
+        <div class="tile tile-green">
+            <div class="tile-header">
+                <div class="tile-title">
+                    <div class="tile-icon icon-green">📝</div>
+                    <span class="tile-name">Daily Weight Tracker</span>
+                </div>
+                <div class="unit-toggle">
+                    <button class="unit-btn active" onclick="setUnit('kg', this)">KG</button>
+                    <button class="unit-btn" onclick="setUnit('lbs', this)">LBS</button>
+                </div>
+            </div>
+
+            <div class="weight-input-section">
+                <div class="input-label">Today's Weigh-In</div>
+                <div class="weight-input-row">
+                    <input type="number" class="styled-input" id="weightInput"
+                        placeholder="e.g. 75.5" step="0.1" min="20" max="300">
+                    <input type="time" class="styled-input" id="weightTime" style="width:110px">
+                    <button class="btn-primary" onclick="logWeight()">+ Log</button>
+                </div>
+            </div>
+
+            <div class="input-label" style="margin-bottom:8px">Recent Entries</div>
+            <div class="weight-log" id="weightLog">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📊</div>
+                    <div>No weigh-ins logged yet</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- R1T3: Goal Weight & Graph -->
+        <div class="tile tile-orange">
+            <div class="tile-header">
+                <div class="tile-title">
+                    <div class="tile-icon icon-orange">🎯</div>
+                    <span class="tile-name">Goal Weight & Progress</span>
+                </div>
+                <span class="tile-badge" style="background:rgba(246,166,35,0.15);color:var(--accent-orange);border:1px solid rgba(246,166,35,0.3)">Graph</span>
+            </div>
+
+            <div class="goal-stats">
+                <div class="goal-stat">
+                    <div class="goal-stat-label">Start</div>
+                    <div class="goal-stat-value" style="font-size:16px; color:var(--text-secondary)" id="startWeightStat">--</div>
+                    <div class="goal-stat-sub" id="startWeightUnit">kg</div>
+                </div>
+                <div class="goal-stat">
+                    <div class="goal-stat-label">Current</div>
+                    <div class="goal-stat-value" style="font-size:16px;" id="currentWeightStat">--</div>
+                    <div class="goal-stat-sub" id="currentWeightStatUnit">kg</div>
+                </div>
+                <div class="goal-stat">
+                    <div class="goal-stat-label">Goal</div>
+                    <div class="goal-stat-value" style="font-size:16px; color:var(--accent-orange)" id="goalWeightStat">--</div>
+                    <div class="goal-stat-sub" id="goalWeightUnit">kg</div>
+                </div>
+            </div>
+
+            <div class="goal-input-row">
+                <input type="number" class="styled-input" id="goalWeightInput"
+                    placeholder="Set goal weight..." step="0.1">
+                <button class="btn-primary" onclick="setGoalWeight()">Set Goal</button>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="weightChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ROW 2 -->
+    <div class="row-label">Row 2 — Nutrition & AI</div>
+    <div class="dashboard-row row-2">
+
+        <!-- R2T1: Macro/Micro Nutrient Tracker -->
+        <div class="tile tile-blue nutrition-tile">
+            <div class="tile-header">
+                <div class="tile-title">
+                    <div class="tile-icon icon-blue">🥗</div>
+                    <span class="tile-name">Macro & Micro Nutrient Tracker</span>
+                </div>
+                <button class="btn-secondary" onclick="openGoalSetupModal()" style="font-size:11px">Set Daily Goals</button>
+            </div>
+
+            <!-- Calorie Summary -->
+            <div class="calorie-row">
+                <div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:2px">TOTAL CALORIES</div>
+                    <div class="calorie-info">
+                        <span class="calorie-count" id="totalCalories">0</span>
+                        <span class="calorie-label">kcal</span>
+                    </div>
+                </div>
+                <div class="calorie-goal-info">
+                    <div class="calorie-remaining" id="caloriesRemaining">-- remaining</div>
+                    <div class="calorie-goal-text">Goal: <span id="calorieGoalDisplay">Not set</span></div>
+                </div>
+            </div>
+
+            <!-- Macro Cards -->
+            <div class="macro-overview">
+                <div class="macro-card macro-protein">
+                    <div class="macro-label">Protein</div>
+                    <div class="macro-value protein" id="proteinTotal">0g</div>
+                    <div class="macro-goal">/ <span id="proteinGoal">--</span>g</div>
+                    <div class="macro-bar"><div class="macro-bar-fill fill-protein" id="proteinBar" style="width:0%"></div></div>
+                </div>
+                <div class="macro-card macro-carbs">
+                    <div class="macro-label">Carbs</div>
+                    <div class="macro-value carbs" id="carbsTotal">0g</div>
+                    <div class="macro-goal">/ <span id="carbsGoal">--</span>g</div>
+                    <div class="macro-bar"><div class="macro-bar-fill fill-carbs" id="carbsBar" style="width:0%"></div></div>
+                </div>
+                <div class="macro-card macro-fats">
+                    <div class="macro-label">Fats</div>
+                    <div class="macro-value fats" id="fatsTotal">0g</div>
+                    <div class="macro-goal">/ <span id="fatsGoal">--</span>g</div>
+                    <div class="macro-bar"><div class="macro-bar-fill fill-fats" id="fatsBar" style="width:0%"></div></div>
+                </div>
+                <div class="macro-card macro-alcohol">
+                    <div class="macro-label">Alcohol</div>
+                    <div class="macro-value alcohol" id="alcoholTotal">0g</div>
+                    <div class="macro-goal">/ <span id="alcoholGoal">--</span>g</div>
+                    <div class="macro-bar"><div class="macro-bar-fill fill-alcohol" id="alcoholBar" style="width:0%"></div></div>
+                </div>
+            </div>
+
+            <!-- Nutrition Tabs -->
+            <div class="nutrition-tabs">
+                <button class="nutrition-tab active" onclick="switchNutritionTab('macros', this)">Macros</button>
+                <button class="nutrition-tab" onclick="switchNutritionTab('vitamins', this)">Vitamins</button>
+                <button class="nutrition-tab" onclick="switchNutritionTab('minerals', this)">Minerals</button>
+                <button class="nutrition-tab" onclick="switchNutritionTab('trace', this)">Trace Min.</button>
+                <button class="nutrition-tab" onclick="switchNutritionTab('other', this)">Other</button>
+            </div>
+
+            <!-- Macros Tab -->
+            <div class="nutrition-section active" id="tab-macros">
+                <div class="nutrient-grid">
+                    <div class="nutrient-item">
+                        <span class="nutrient-name">🔥 Calories</span>
+                        <div class="nutrient-amount">
+                            <input type="number" class="nutrient-input" id="cal-calories" placeholder="0" oninput="updateNutrition()">
+                            <span class="nutrient-unit">kcal</span>
+                        </div>
+                    </div>
+                    <div class="nutrient-item">
+                        <span class="nutrient-name">💪 Protein</span>
+                        <div class="nutrient-amount">
+                            <input type="number" class="nutrient-input" id="cal-protein" placeholder="0" oninput="updateNutrition()">
+                            <span class="nutrient-unit">g</span>
+                        </div>
+                    </div>
+                    <div class="nutrient-item">
+                        <span class="nutrient-name">🍞 Carbohydrates</span>
+                        <div class="nutrient-amount">
+                            <input type="number" class="nutrient-input" id="cal-carbs" placeholder="0" oninput="updateNutrition()">
+                            <span class="nutrient-unit">g</span>
+                        </div>
+                    </div>
+                    <div class="nutrient-item">
+                        <span class="nutrient-name">🧈 Fats</span>
+                        <div class="nutrient-amount">
+                            <input type="number" class="nutrient-input" id="cal-fats" placeholder="0" oninput="updateNutrition()">
+                            <span class="nutrient-unit">g</span>
+                        </div>
+                    </div>
+                    <div class="nutrient-item">
+                        <span class="nutrient-name">🍺 Alcohol</span>
+                        <div class="nutrient-amount">
+                            <input type="number" class="nutrient-input" id="cal-alcohol" placeholder="0" oninput="updateNutrition()">
+                            <span class="nutrient-unit">g</span>
+                        </div>
+                    </div>
+                    <div class="nutrient-item">
+                        <span class="nutrient-name">🌾 Dietary Fibre</span>
+                        <div class="nutrient-amount">
+                            <input type="number" class="nutrient-input" id="cal-fibre" placeholder="0" oninput="updateNutrition()">
+                            <span class="nutrient-unit">g</span>
+                        </div>
+                    </div>
+                    <div class="nutrient-item">
+                        <span class="nutrient-name">🍬 Sugars</span>
+                        <div class="nutrient-amount">
+                            <input type="number" class="nutrient-input" id="cal-sugars" placeholder="0" oninput="updateNutrition()">
+                            <span class="nutrient-unit">g</span>
+                        </div>
+                    </div>
+                    <div class="nutrient-item">
+                        <span class="nutrient-name">🫀 Cholesterol</span>
+                        <div class="nutrient-amount">
+                            <input type="number" class="nutrient-input" id="cal-cholesterol" placeholder="0" oninput="updateNutrition()">
+                            <span class="nutrient-unit">mg</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vitamins Tab -->
+            <div class="nutrition-section" id="tab-vitamins">
+                <div class="nutrient-grid">
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin A</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-a" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin C</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-c" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin D</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-d" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin E</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-e" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin K</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-k" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin B1 (Thiamine)</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-b1" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin B2 (Riboflavin)</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-b2" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin B3 (Niacin)</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-b3" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin B5 (Pantothenic)</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-b5" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin B6</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-b6" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin B7 (Biotin)</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-b7" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin B9 (Folate)</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-b9" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Vitamin B12</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="vit-b12" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                </div>
+            </div>
+
+            <!-- Minerals Tab -->
+            <div class="nutrition-section" id="tab-minerals">
+                <div class="nutrient-grid">
+                    <div class="nutrient-item"><span class="nutrient-name">Calcium</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="min-calcium" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Phosphorus</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="min-phosphorus" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Magnesium</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="min-magnesium" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Sodium</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="min-sodium" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Potassium</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="min-potassium" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Chloride</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="min-chloride" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Sulfur</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="min-sulfur" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                </div>
+            </div>
+
+            <!-- Trace Minerals Tab -->
+            <div class="nutrition-section" id="tab-trace">
+                <div class="nutrient-grid">
+                    <div class="nutrient-item"><span class="nutrient-name">Iron</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-iron" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Zinc</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-zinc" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Copper</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-copper" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Manganese</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-manganese" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Selenium</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-selenium" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Iodine</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-iodine" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Fluoride</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-fluoride" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Chromium</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-chromium" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Molybdenum</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="tr-molybdenum" placeholder="0"><span class="nutrient-unit">μg</span></div></div>
+                </div>
+            </div>
+
+            <!-- Other Tab -->
+            <div class="nutrition-section" id="tab-other">
+                <div class="nutrient-grid">
+                    <div class="nutrient-item"><span class="nutrient-name">Water</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="oth-water" placeholder="0"><span class="nutrient-unit">ml</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Omega-3</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="oth-omega3" placeholder="0"><span class="nutrient-unit">g</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Omega-6</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="oth-omega6" placeholder="0"><span class="nutrient-unit">g</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Saturated Fat</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="oth-satfat" placeholder="0"><span class="nutrient-unit">g</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Trans Fat</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="oth-transfat" placeholder="0"><span class="nutrient-unit">g</span></div></div>
+                    <div class="nutrient-item"><span class="nutrient-name">Caffeine</span><div class="nutrient-amount"><input type="number" class="nutrient-input" id="oth-caffeine" placeholder="0"><span class="nutrient-unit">mg</span></div></div>
+                </div>
+            </div>
+
+            <!-- Paste Zone -->
+            <div class="paste-zone">
+                <div class="paste-zone-label">
+                    📋 Paste AI Nutritional Data Here
+                </div>
+                <textarea class="paste-area" id="pasteArea" 
+                    placeholder="Copy nutritional data from the AI assistant (Row 2 Tile 2) and paste here. You may edit values after pasting and clicking Apply..."
+                    rows="3"></textarea>
+                <div class="paste-actions">
+                    <button class="btn-parse" onclick="parseAndApplyAIData()">⚡ Apply AI Data to Tracker</button>
+                    <button class="btn-secondary" onclick="clearPasteArea()">Clear</button>
+                </div>
+            </div>
+
+            <button class="add-meal-btn" onclick="saveDailyMeal()">
+                ✅ Save Today's Nutrition Log
+            </button>
+        </div>
+
+        <!-- R2T2: AI Assistant -->
+        <div class="tile tile-purple ai-tile">
+            <div class="tile-header">
+                <div class="tile-title">
+                    <div class="tile-icon icon-purple">🤖</div>
+                    <span class="tile-name">AI Nutrition & Fitness Assistant</span>
+                </div>
+                <span class="tile-badge badge-ai">AI Active</span>
+            </div>
+
+            <div class="ai-header-info">
+                <strong>⚠️ Important:</strong> Be <strong>extremely specific</strong> with food queries.
+                Include: food name, quantity, preparation method, brand (if applicable), and region/country
+                for accurate regional nutritional data. Example: <em>"KFC 2-piece chicken drumstick meal — South Africa"</em>
+            </div>
+
+            <div class="ai-messages" id="aiMessages">
+                <!-- Initial AI message -->
+                <div class="message ai">
+                    <div class="message-avatar avatar-ai">🤖</div>
+                    <div class="message-bubble">
+                        <strong>Hello! I'm your FitTrack AI assistant.</strong><br><br>
+                        I can help you with:<br>
+                        • 🍎 Typical nutritional info for any food (paste to tracker)<br>
+                        • 📋 Personalised meal plans based on your goals<br>
+                        • 💪 Workout recommendations<br>
+                        • 📊 Daily nutritional targets<br><br>
+                        To get started — <strong>do you know your daily nutritional goals?</strong><br>
+                        If not, I can calculate them for you. Just tell me your height, weight, age, sex, and fitness goal!
+                    </div>
+                </div>
+            </div>
+
+            <div class="ai-quick-btns">
+                <button class="quick-btn" onclick="sendQuickMessage('Calculate my daily nutritional goals')">📊 My Nutrition Goals</button>
+                <button class="quick-btn" onclick="sendQuickMessage('Create a meal plan for me')">🍽️ Meal Plan</button>
+                <button class="quick-btn" onclick="sendQuickMessage('Give me a workout plan')">💪 Workout Plan</button>
+                <button class="quick-btn" onclick="sendQuickMessage('Nutritional info for a food item')">🔍 Food Lookup</button>
+            </div>
+
+            <div class="ai-input-row">
+                <input type="text" class="ai-input" id="aiInput"
+                    placeholder="Be specific — e.g. 'KFC 2-piece drumstick South Africa macros'"
+                    onkeydown="if(event.key==='Enter') sendAIMessage()">
+                <button class="btn-send" onclick="sendAIMessage()">➤</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ROW 3 -->
+    <div class="row-label">Row 3 — Workout Tracking</div>
+    <div class="dashboard-row row-3">
+
+        <!-- R3T1: Workout Plan -->
+        <div class="tile tile-red workout-tile">
+            <div class="tile-header">
+                <div class="tile-title">
+                    <div class="tile-icon icon-red">🏋️</div>
+                    <span class="tile-name">Workout Plan</span>
+                </div>
+                <span class="tile-badge" style="background:rgba(255,101,132,0.15);color:var(--accent-secondary);border:1px solid rgba(255,101,132,0.3)" id="activeSplitBadge">No Split Selected</span>
+            </div>
+
+            <!-- Split Chips -->
+            <div class="input-label">Workout Split</div>
+            <div class="split-selector" id="splitSelector">
+                <div class="split-chip active" onclick="selectSplit('Push Day', this)" data-split="Push Day">Push Day</div>
+                <div class="split-chip" onclick="selectSplit('Pull Day', this)" data-split="Pull Day">Pull Day</div>
+                <div class="split-chip" onclick="selectSplit('Leg Day', this)" data-split="Leg Day">Leg Day</div>
+                <div class="split-chip" onclick="selectSplit('Upper Body', this)" data-split="Upper Body">Upper Body</div>
+                <div class="split-chip" onclick="selectSplit('Lower Body', this)" data-split="Lower Body">Lower Body</div>
+                <div class="split-chip" onclick="selectSplit('Full Body', this)" data-split="Full Body">Full Body</div>
+                <div class="split-chip" onclick="selectSplit('Cardio', this)" data-split="Cardio">Cardio</div>
+                <div class="split-chip" onclick="selectSplit('Rest Day', this)" data-split="Rest Day">Rest Day</div>
+            </div>
+
+            <div class="add-split-row">
+                <input type="text" class="styled-input" id="customSplitInput" placeholder="Add custom split (e.g. Arms Day)">
+                <button class="btn-secondary" onclick="addCustomSplit()">+ Add</button>
+            </div>
+
+            <div class="input-label" style="margin-bottom:8px">
+                Exercises for: <span id="currentSplitName" style="color:var(--accent-secondary)">Push Day</span>
+            </div>
+
+            <div class="workout-list" id="workoutList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">🏋️</div>
+                    <div>No exercises added yet</div>
+                    <div style="font-size:11px;margin-top:4px">Add exercises below</div>
+                </div>
+            </div>
+
+            <div class="add-exercise-row">
+                <input type="text" class="styled-input" id="exerciseInput" placeholder="Exercise name..." 
+                    onkeydown="if(event.key==='Enter') addExercise()">
+                <input type="number" class="styled-input" id="setsInput" placeholder="Sets" min="1" max="20" style="width:70px">
+                <input type="number" class="styled-input" id="repsInput" placeholder="Reps" min="1" max="100" style="width:70px">
+                <button class="btn-primary" onclick="addExercise()">+ Add</button>
+            </div>
+        </div>
+
+        <!-- R3T2: Progress Tracker -->
+        <div class="tile tile-blue progress-tile">
+            <div class="tile-header">
+                <div class="tile-title">
+                    <div class="tile-icon icon-blue">📈</div>
+                    <span class="tile-name">Progress Tracker</span>
+                </div>
+                <span class="tile-badge" style="background:rgba(0,212,255,0.15);color:var(--accent-cyan);border:1px solid rgba(0,212,255,0.3)">Live Graph</span>
+            </div>
+
+            <div class="exercise-selector-row">
+                <select class="styled-select" id="exerciseSelector" onchange="updateProgressChart()">
+                    <option value="">— Select Exercise —</option>
+                </select>
+                <div class="unit-toggle">
+                    <button class="unit-btn active" onclick="setWeightUnit('kg', this)">KG</button>
+                    <button class="unit-btn" onclick="setWeightUnit('lbs', this)">LBS</button>
+                </div>
+            </div>
+
+            <div class="log-session-form">
+                <div class="input-label" style="margin-bottom:10px">Log Session</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Weight Lifted</label>
+                        <input type="number" class="styled-input" id="liftWeight" placeholder="0" step="0.5">
+                    </div>
+                    <div class="form-field">
+                        <label>Reps Completed</label>
+                        <input type="number" class="styled-input" id="liftReps" placeholder="0" min="1">
+                    </div>
+                    <div class="form-field">
+                        <label>Sets</label>
+                        <input type="number" class="styled-input" id="liftSets" placeholder="0" min="1">
+                    </div>
+                </div>
+                <div class="form-field" style="margin-bottom:10px">
+                    <label>Difficulty</label>
+                    <div class="difficulty-selector">
+                        <button class="diff-btn" data-diff="easy" onclick="setDifficulty('easy', this)">😊 Easy</button>
+                        <button class="diff-btn active" data-diff="medium" onclick="setDifficulty('medium', this)">😤 Medium</button>
+                        <button class="diff-btn" data-diff="hard" onclick="setDifficulty('hard', this)">😰 Hard</button>
+                        <button class="diff-btn" data-diff="max" onclick="setDifficulty('max', this)">💀 Max</button>
+                    </div>
+                </div>
+                <button class="btn-primary" style="width:100%" onclick="logSession()">📊 Log Session</button>
+            </div>
+
+            <div class="chart-controls">
+                <div class="chart-title" id="progressChartTitle">Select an exercise to view progress</div>
+                <div class="time-filter">
+                    <button class="time-btn active" onclick="setTimeFilter('1M', this)">1M</button>
+                    <button class="time-btn" onclick="setTimeFilter('3M', this)">3M</button>
+                    <button class="time-btn" onclick="setTimeFilter('6M', this)">6M</button>
+                    <button class="time-btn" onclick="setTimeFilter('ALL', this)">ALL</button>
+                </div>
+            </div>
+
+            <div class="progress-chart-area">
+                <canvas id="progressChart"></canvas>
+            </div>
+
+            <div class="session-log-mini" id="sessionLogMini">
+                <div class="input-label" style="margin-bottom:8px">Recent Sessions</div>
+                <div id="recentSessions">
+                    <div class="empty-state" style="padding:12px">
+                        <div>No sessions logged yet</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</main>
+
+<!-- MODALS -->
+
+<!-- Goal Setup Modal -->
+<div class="modal-overlay hidden" id="goalSetupModal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">🎯 Set Your Daily Nutritional Goals</div>
+            <button class="modal-close" onclick="closeModal('goalSetupModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:13px; color:var(--text-secondary); margin-bottom:16px; line-height:1.5">
+                Enter your daily targets below, or use the AI assistant (Row 2, Tile 2) to calculate personalised goals based on your body stats and fitness objectives.
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+                <div class="modal-field">
+                    <label>Daily Calories (kcal)</label>
+                    <input type="number" class="styled-input" id="goal-calories" placeholder="e.g. 2000">
+                </div>
+                <div class="modal-field">
+                    <label>Protein (g)</label>
+                    <input type="number" class="styled-input" id="goal-protein" placeholder="e.g. 150">
+                </div>
+                <div class="modal-field">
+                    <label>Carbohydrates (g)</label>
+                    <input type="number" class="styled-input" id="goal-carbs" placeholder="e.g. 250">
+                </div>
+                <div class="modal-field">
+                    <label>Fats (g)</label>
+                    <input type="number" class="styled-input" id="goal-fats" placeholder="e.g. 65">
+                </div>
+                <div class="modal-field">
+                    <label>Dietary Fibre (g)</label>
+                    <input type="number" class="styled-input" id="goal-fibre" placeholder="e.g. 30">
+                </div>
+                <div class="modal-field">
+                    <label>Alcohol (g) — Optional</label>
+                    <input type="number" class="styled-input" id="goal-alcohol" placeholder="e.g. 0">
+                </div>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-primary" onclick="saveNutritionGoals()">✅ Save Goals</button>
+            <button class="btn-secondary" onclick="closeModal('goalSetupModal')">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Exercise Modal -->
+<div class="modal-overlay hidden" id="exerciseDetailModal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">➕ Add Exercise Details</div>
+            <button class="modal-close" onclick="closeModal('exerciseDetailModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-field">
+                <label>Exercise Name</label>
+                <input type="text" class="styled-input" id="modal-exercise-name" placeholder="e.g. Bench Press">
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px">
+                <div class="modal-field">
+                    <label>Sets</label>
+                    <input type="number" class="styled-input" id="modal-sets" placeholder="e.g. 4" min="1">
+                </div>
+                <div class="modal-field">
+                    <label>Reps</label>
+                    <input type="number" class="styled-input" id="modal-reps" placeholder="e.g. 10" min="1">
+                </div>
+                <div class="modal-field">
+                    <label>Rest (sec)</label>
+                    <input type="number" class="styled-input" id="modal-rest" placeholder="e.g. 90" min="0">
+                </div>
+            </div>
+            <div class="modal-field">
+                <label>Notes (optional)</label>
+                <input type="text" class="styled-input" id="modal-notes" placeholder="e.g. Focus on form">
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-primary" onclick="saveExerciseFromModal()">✅ Add Exercise</button>
+            <button class="btn-secondary" onclick="closeModal('exerciseDetailModal')">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* =============================================
+   FITTRACK PRO — MAIN APPLICATION LOGIC
+   ============================================= */
+
+// ===== STATE =====
+const state = {
+    weightUnit: 'kg',
+    workoutWeightUnit: 'kg',
+    weightLog: [],
+    goalWeight: null,
+    currentSplit: 'Push Day',
+    workoutPlans: {
+        'Push Day': [],
+        'Pull Day': [],
+        'Leg Day': [],
+        'Upper Body': [],
+        'Lower Body': [],
+        'Full Body': [],
+        'Cardio': [],
+        'Rest Day': []
+    },
+    sessionLog: [],
+    selectedExercise: '',
+    selectedDifficulty: 'medium',
+    timeFilter: '1M',
+    nutritionGoals: {
+        calories: null,
+        protein: null,
+        carbs: null,
+        fats: null,
+        fibre: null,
+        alcohol: null
+    },
+    aiConversation: [],
+    charts: {
+        weight: null,
+        progress: null
+    },
+    userProfile: {}
+};
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+    updateHeaderDate();
+    setCurrentTime();
+    initWeightChart();
+    initProgressChart();
+    checkNutritionGoals();
+    loadFromStorage();
+    renderWeightLog();
+    renderWorkoutList();
+    renderRecentSessions();
+    updateExerciseSelector();
+});
+
+function loadFromStorage() {
+    try {
+        const saved = localStorage.getItem('fittrack_state');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed.weightLog) state.weightLog = parsed.weightLog;
+            if (parsed.goalWeight !== undefined) state.goalWeight = parsed.goalWeight;
+            if (parsed.workoutPlans) {
+                Object.keys(parsed.workoutPlans).forEach(k => {
+                    state.workoutPlans[k] = parsed.workoutPlans[k];
+                });
+            }
+            if (parsed.sessionLog) state.sessionLog = parsed.sessionLog;
+            if (parsed.nutritionGoals) state.nutritionGoals = {...state.nutritionGoals, ...parsed.nutritionGoals};
+            if (parsed.weightUnit) state.weightUnit = parsed.weightUnit;
+            if (parsed.userProfile) state.userProfile = parsed.userProfile;
+
+            if (state.weightLog.length > 0) {
+                updateCurrentWeightDisplay();
+                updateWeightChart();
+            }
+            if (state.goalWeight) {
+                document.getElementById('goalWeightStat').textContent = state.goalWeight;
+                document.getElementById('goalWeightInput').value = state.goalWeight;
+            }
+            if (state.nutritionGoals.calories) updateGoalDisplays();
+        }
+    } catch(e) {}
+}
+
+function saveToStorage() {
+    try {
+        localStorage.setItem('fittrack_state', JSON.stringify({
+            weightLog: state.weightLog,
+            goalWeight: state.goalWeight,
+            workoutPlans: state.workoutPlans,
+            sessionLog: state.sessionLog,
+            nutritionGoals: state.nutritionGoals,
+            weightUnit: state.weightUnit,
+            userProfile: state.userProfile
+        }));
+    } catch(e) {}
+}
+
+function updateHeaderDate() {
+    const now = new Date();
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('headerDate').textContent = now.toLocaleDateString('en-ZA', options);
+}
+
+function setCurrentTime() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('weightTime').value = `${h}:${m}`;
+}
+
+// ===== WEIGHT TRACKING =====
+function setUnit(unit, btn) {
+    state.weightUnit = unit;
+    document.querySelectorAll('.unit-btn').forEach(b => {
+        if (b.closest('.tile-green')) b.classList.remove('active');
+    });
+    btn.classList.add('active');
+    document.getElementById('currentWeightUnit').textContent = unit;
+    renderWeightLog();
+    saveToStorage();
+}
+
+function logWeight() {
+    const input = document.getElementById('weightInput');
+    const timeInput = document.getElementById('weightTime');
+    const value = parseFloat(input.value);
+
+    if (!value || value < 20 || value > 500) {
+        showToast('⚠️ Please enter a valid weight', 'warning');
+        return;
+    }
+
+    const now = new Date();
+    const timeStr = timeInput.value || '00:00';
+    const entry = {
+        value,
+        unit: state.weightUnit,
+        date: now.toLocaleDateString('en-ZA'),
+        time: timeStr,
+        timestamp: now.getTime()
+    };
+
+    state.weightLog.unshift(entry);
+    input.value = '';
+
+    updateCurrentWeightDisplay();
+    renderWeightLog();
+    updateWeightChart();
+    saveToStorage();
+    showToast('✅ Weight logged successfully!', 'success');
+}
+
+function updateCurrentWeightDisplay() {
+    if (state.weightLog.length === 0) return;
+
+    const latest = state.weightLog[0];
+    const prev = state.weightLog[1];
+
+    document.getElementById('currentWeightDisplay').textContent = latest.value.toFixed(1);
+    document.getElementById('currentWeightUnit').textContent = latest.unit;
+    document.getElementById('currentWeightStat').textContent = latest.value.toFixed(1);
+    document.getElementById('currentWeightStatUnit').textContent = latest.unit;
+
+    if (state.weightLog.length === 1) {
+        document.getElementById('startWeightStat').textContent = latest.value.toFixed(1);
+        document.getElementById('startWeightUnit').textContent = latest.unit;
+    }
+
+    const changeEl = document.getElementById('weightChangeDisplay');
+    const dateEl = document.getElementById('weightDateDisplay');
+
+    if (prev) {
+        const diff = latest.value - prev.value;
+        const sign = diff >= 0 ? '+' : '';
+        changeEl.textContent = `${sign}${diff.toFixed(1)} ${latest.unit} vs yesterday`;
+        changeEl.className = `weight-change ${diff <= 0 ? 'positive' : 'negative'}`;
+    } else {
+        changeEl.textContent = 'First entry';
+        changeEl.className = 'weight-change positive';
+    }
+
+    dateEl.textContent = `Logged: ${latest.date} at ${latest.time}`;
+
+    // BMI (requires height from profile)
+    if (state.userProfile.height) {
+        const heightM = state.userProfile.height / 100;
+        const weightKg = latest.unit === 'lbs' ? latest.value * 0.453592 : latest.value;
+        const bmi = (weightKg / (heightM * heightM)).toFixed(1);
+        let bmiLabel = '';
+        if (bmi < 18.5) bmiLabel = 'Underweight';
+        else if (bmi < 25) bmiLabel = 'Normal';
+        else if (bmi < 30) bmiLabel = 'Overweight';
+        else bmiLabel = 'Obese';
+        document.getElementById('bmiBadge').textContent = `BMI: ${bmi} — ${bmiLabel}`;
+    }
+
+    // Update ring progress
+    if (state.goalWeight) {
+        const start = state.weightLog.length > 1 ?
+            state.weightLog[state.weightLog.length - 1].value : latest.value;
+        const goal = state.goalWeight;
+        const current = latest.value;
+        let progress = 0;
+        if (start !== goal) {
+            progress = Math.max(0, Math.min(1, (start - current) / (start - goal)));
+        }
+        const circumference = 289;
+        const offset = circumference - (progress * circumference * 0.75);
+        document.getElementById('weightRingProgress').setAttribute('stroke-dashoffset', offset);
+    }
+}
+
+function renderWeightLog() {
+    const container = document.getElementById('weightLog');
+    if (state.weightLog.length === 0) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📊</div><div>No weigh-ins logged yet</div></div>`;
+        return;
+    }
+
+    container.innerHTML = state.weightLog.slice(0, 10).map((entry, i) => {
+        const prev = state.weightLog[i + 1];
+        let diffHTML = '';
+        if (prev) {
+            const diff = entry.value - prev.value;
+            const sign = diff >= 0 ? '+' : '';
+            const cls = diff < 0 ? 'diff-down' : diff > 0 ? 'diff-up' : 'diff-same';
+            diffHTML = `<span class="log-diff ${cls}">${sign}${diff.toFixed(1)}</span>`;
+        }
+        return `
+            <div class="log-entry">
+                <div>
+                    <div class="log-weight">${entry.value.toFixed(1)} ${entry.unit}</div>
+                    <div class="log-date">${entry.date} ${entry.time}</div>
+                </div>
+                ${diffHTML}
+            </div>
+        `;
+    }).join('');
+}
+
+function setGoalWeight() {
+    const input = document.getElementById('goalWeightInput');
+    const val = parseFloat(input.value);
+    if (!val || val < 20 || val > 500) {
+        showToast('⚠️ Please enter a valid goal weight', 'warning');
+        return;
+    }
+    state.goalWeight = val;
+    document.getElementById('goalWeightStat').textContent = val.toFixed(1);
+    document.getElementById('goalWeightUnit').textContent = state.weightUnit;
+    saveToStorage();
+    updateWeightChart();
+    showToast('🎯 Goal weight set!', 'success');
+}
+
+// ===== WEIGHT CHART =====
+function initWeightChart() {
+    const ctx = document.getElementById('weightChart').getContext('2d');
+    state.charts.weight = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Weight',
+                    data: [],
+                    borderColor: '#6c63ff',
+                    backgroundColor: 'rgba(108,99,255,0.1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#6c63ff',
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Goal',
+                    data: [],
+                    borderColor: '#f6a623',
+                    borderWidth: 2,
+                    borderDash: [6, 3],
+                    pointRadius: 0,
+                    tension: 0,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: { color: '#a0a0b8', font: { size: 11 } }
+                },
+                tooltip: {
+                    backgroundColor: '#1a1a2e',
+                    borderColor: '#2a2a45',
+                    borderWidth: 1,
+                    titleColor: '#ffffff',
+                    bodyColor: '#a0a0b8'
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#5a5a7a', font: { size: 10 } },
+                    grid: { color: 'rgba(42,42,69,0.5)' }
+                },
+                y: {
+                    ticks: { color: '#5a5a7a', font: { size: 10 } },
+                    grid: { color: 'rgba(42,42,69,0.5)' }
+                }
+            }
+        }
+    });
+}
+
+function updateWeightChart() {
+    if (!state.charts.weight) return;
+    const log = [...state.weightLog].reverse();
+    const labels = log.map(e => e.date.split('/').slice(0,2).join('/'));
+    const data = log.map(e => e.value);
+    const goalData = state.goalWeight ? data.map(() => state.goalWeight) : [];
+
+    state.charts.weight.data.labels = labels;
+    state.charts.weight.data.datasets[0].data = data;
+    state.charts.weight.data.datasets[1].data = goalData;
+    state.charts.weight.update();
+}
+
+// ===== NUTRITION =====
+function checkNutritionGoals() {
+    // Will prompt if goals not set when user tries to use tracker
+}
+
+function openGoalSetupModal() {
+    if (state.nutritionGoals.calories) {
+        document.getElementById('goal-calories').value = state.nutritionGoals.calories || '';
+        document.getElementById('goal-protein').value = state.nutritionGoals.protein || '';
+        document.getElementById('goal-carbs').value = state.nutritionGoals.carbs || '';
+        document.getElementById('goal-fats').value = state.nutritionGoals.fats || '';
+        document.getElementById('goal-fibre').value = state.nutritionGoals.fibre || '';
+        document.getElementById('goal-alcohol').value = state.nutritionGoals.alcohol || '';
+    }
+    openModal('goalSetupModal');
+}
+
+function saveNutritionGoals() {
+    state.nutritionGoals = {
+        calories: parseFloat(document.getElementById('goal-calories').value) || null,
+        protein: parseFloat(document.getElementById('goal-protein').value) || null,
+        carbs: parseFloat(document.getElementById('goal-carbs').value) || null,
+        fats: parseFloat(document.getElementById('goal-fats').value) || null,
+        fibre: parseFloat(document.getElementById('goal-fibre').value) || null,
+        alcohol: parseFloat(document.getElementById('goal-alcohol').value) || null
+    };
+    updateGoalDisplays();
+    saveToStorage();
+    closeModal('goalSetupModal');
+    showToast('✅ Nutrition goals saved!', 'success');
+}
+
+function updateGoalDisplays() {
+    const goals = state.nutritionGoals;
+    document.getElementById('proteinGoal').textContent = goals.protein || '--';
+    document.getElementById('carbsGoal').textContent = goals.carbs || '--';
+    document.getElementById('fatsGoal').textContent = goals.fats || '--';
+    document.getElementById('alcoholGoal').textContent = goals.alcohol || '--';
+    document.getElementById('calorieGoalDisplay').textContent = goals.calories ? `${goals.calories} kcal` : 'Not set';
+}
+
+function switchNutritionTab(tab, btn) {
+    document.querySelectorAll('.nutrition-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nutrition-tab').forEach(b => b.classList.remove('active'));
+    const el = document.getElementById(`tab-${tab}`);
+    if (el) el.classList.add('active');
+    btn.classList.add('active');
+}
+
+function updateNutrition() {
+    if (!state.nutritionGoals.calories) {
+        // Silently suggest goals
+    }
+
+    const protein = parseFloat(document.getElementById('cal-protein').value) || 0;
+    const carbs = parseFloat(document.getElementById('cal-carbs').value) || 0;
+    const fats = parseFloat(document.getElementById('cal-fats').value) || 0;
+    const alcohol = parseFloat(document.getElementById('cal-alcohol').value) || 0;
+    let calories = parseFloat(document.getElementById('cal-calories').value) || 0;
+
+    if (!calories) {
+        calories = (protein * 4) + (carbs * 4) + (fats * 9) + (alcohol * 7);
+        if (calories > 0) {
+            document.getElementById('cal-calories').value = Math.round(calories);
+        }
+    }
+
+    document.getElementById('totalCalories').textContent = Math.round(calories);
+    document.getElementById('proteinTotal').textContent = `${protein}g`;
+    document.getElementById('carbsTotal').textContent = `${carbs}g`;
+    document.getElementById('fatsTotal').textContent = `${fats}g`;
+    document.getElementById('alcoholTotal').textContent = `${alcohol}g`;
+
+    const goals = state.nutritionGoals;
+    if (goals.calories) {
+        const remaining = goals.calories - calories;
+        document.getElementById('caloriesRemaining').textContent =
+            remaining >= 0 ? `${Math.round(remaining)} remaining` : `${Math.abs(Math.round(remaining))} over`;
+        document.getElementById('caloriesRemaining').style.color =
+            remaining >= 0 ? 'var(--accent-green)' : 'var(--accent-secondary)';
+    }
+
+    if (goals.protein) document.getElementById('proteinBar').style.width = `${Math.min(100, (protein/goals.protein)*100)}%`;
+    if (goals.carbs) document.getElementById('carbsBar').style.width = `${Math.min(100, (carbs/goals.carbs)*100)}%`;
+    if (goals.fats) document.getElementById('fatsBar').style.width = `${Math.min(100, (fats/goals.fats)*100)}%`;
+    if (goals.alcohol) document.getElementById('alcoholBar').style.width = `${Math.min(100, (alcohol/goals.alcohol)*100)}%`;
+}
+
+function parseAndApplyAIData() {
+    const text = document.getElementById('pasteArea').value.trim();
+    if (!text) {
+        showToast('⚠️ Please paste nutritional data first', 'warning');
+        return;
+    }
+
+    // Simple parsing: look for known nutrients and numeric values
+    const map = {
+        'calories': 'cal-calories',
+        'kcal': 'cal-calories',
+        'protein': 'cal-protein',
+        'carb': 'cal-carbs',
+        'carbo': 'cal-carbs',
+        'fats': 'cal-fats',
+        'fat': 'cal-fats',
+        'alcohol': 'cal-alcohol',
+        'fibre': 'cal-fibre',
+        'fiber': 'cal-fibre'
+    };
+
+    const lines = text.split(/\n|;|,/).map(l => l.trim()).filter(Boolean);
+    let applied = 0;
+    lines.forEach(line => {
+        const m = line.match(/([A-Za-z %]+)[:\-\s]*([0-9]+(?:\.[0-9]+)?)/i);
+        if (m) {
+            const key = m[1].toLowerCase();
+            const val = parseFloat(m[2]);
+            for (const k in map) {
+                if (key.includes(k)) {
+                    const elId = map[k];
+                    const el = document.getElementById(elId);
+                    if (el) {
+                        el.value = Math.round(val * 10) / 10;
+                        applied++;
+                    }
+                    break;
+                }
+            }
+        }
+    });
+
+    if (applied > 0) {
+        updateNutrition();
+        showToast(`✅ Applied ${applied} nutrient values`, 'success');
+    } else {
+        showToast('⚠️ No recognizable nutrient lines found', 'warning');
+    }
+}
+
+function clearPasteArea() {
+    document.getElementById('pasteArea').value = '';
+    showToast('Cleared paste area', 'info');
+}
+
+function saveDailyMeal() {
+    const calories = parseFloat(document.getElementById('cal-calories').value) || 0;
+    const protein = parseFloat(document.getElementById('cal-protein').value) || 0;
+    const carbs = parseFloat(document.getElementById('cal-carbs').value) || 0;
+    const fats = parseFloat(document.getElementById('cal-fats').value) || 0;
+    const alcohol = parseFloat(document.getElementById('cal-alcohol').value) || 0;
+    const date = new Date().toISOString();
+    const log = JSON.parse(localStorage.getItem('fittrack_nutrition_log') || '[]');
+    log.unshift({ date, calories, protein, carbs, fats, alcohol });
+    localStorage.setItem('fittrack_nutrition_log', JSON.stringify(log));
+    showToast('✅ Nutrition log saved', 'success');
+}
+
+// ===== AI Assistant (local simulated responses) =====
+function appendAIMessage(role, text, options = {}) {
+    const container = document.getElementById('aiMessages');
+    const msg = document.createElement('div');
+    msg.className = `message ${role}`;
+    const avatar = document.createElement('div');
+    avatar.className = `message-avatar ${role==='ai' ? 'avatar-ai' : 'avatar-user'}`;
+    avatar.textContent = role === 'ai' ? '🤖' : '🙂';
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    bubble.innerHTML = text.replace(/\n/g, '<br>');
+
+    if (options.copyable) {
+        const btn = document.createElement('div');
+        btn.className = 'copy-bubble-btn';
+        btn.textContent = 'Copy to tracker';
+        btn.onclick = () => {
+            document.getElementById('pasteArea').value = options.copyText || text;
+            showToast('Pasted AI data into paste area', 'info');
+        };
+        bubble.appendChild(btn);
+    }
+
+    msg.appendChild(avatar);
+    msg.appendChild(bubble);
+    container.appendChild(msg);
+    container.scrollTop = container.scrollHeight;
+}
+
+function sendQuickMessage(text) {
+    appendAIMessage('user', text);
+    // Simulate AI response
+    setTimeout(() => {
+        let response = '';
+        let copyable = false;
+        let copyText = '';
+        if (text.toLowerCase().includes('calculate')) {
+            response = `I can calculate your nutrition goals. Example:\nCalories: 2200 kcal\nProtein: 150 g\nCarbs: 250 g\nFats: 70 g`;
+            copyable = true;
+            copyText = 'Calories: 2200\nProtein: 150g\nCarbs: 250g\nFats: 70g';
+        } else if (text.toLowerCase().includes('meal plan')) {
+            response = `Sample 3-day meal plan generated. (Copy relevant lines.)`;
+        } else if (text.toLowerCase().includes('workout')) {
+            response = `Sample workout split: Push/Pull/Legs. Add exercises to the planner.`;
+        } else {
+            response = `Please provide the food item details and I'll return estimated macros.`;
+        }
+        appendAIMessage('ai', response, { copyable, copyText });
+    }, 700);
+}
+
+function sendAIMessage() {
+    const input = document.getElementById('aiInput');
+    const text = input.value.trim();
+    if (!text) return;
+    appendAIMessage('user', text);
+    input.value = '';
+    appendAIMessage('ai', '<div class="ai-typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>');
+
+    setTimeout(() => {
+        // Replace typing bubble with real response
+        const container = document.getElementById('aiMessages');
+        // remove the last typing message
+        const last = container.lastElementChild;
+        if (last && last.querySelector('.ai-typing')) last.remove();
+
+        // simulate response: if contains 'kfc' return example macros
+        let resp = '';
+        if (/kfc/i.test(text)) {
+            resp = `KFC 2-piece chicken drumstick meal (approx):\nCalories: 850 kcal\nProtein: 35 g\nCarbs: 60 g\nFats: 45 g`;
+            appendAIMessage('ai', resp, { copyable: true, copyText: resp });
+        } else if (/goals/i.test(text) || /calculate/i.test(text)) {
+            resp = `Estimated daily goals:\nCalories: 2100 kcal\nProtein: 140 g\nCarbs: 230 g\nFats: 70 g`;
+            appendAIMessage('ai', resp, { copyable: true, copyText: resp });
+        } else {
+            resp = `I couldn't find exact data; please be more specific. Example: '2 eggs, 100g cooked rice'`;
+            appendAIMessage('ai', resp);
+        }
+    }, 1200);
+}
+
+// ===== PROGRESS CHART & WORKOUTS =====
+function initProgressChart() {
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    state.charts.progress = new Chart(ctx, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Weight', data: [], borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.08)', tension: 0.3 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#a0a0b8' } } }, scales: { x: { ticks: { color: '#5a5a7a' } }, y: { ticks: { color: '#5a5a7a' } } } }
+    });
+}
+
+function updateProgressChart() {
+    const select = document.getElementById('exerciseSelector');
+    const exercise = select.value;
+    state.selectedExercise = exercise;
+    document.getElementById('progressChartTitle').textContent = exercise ? `Progress — ${exercise}` : 'Select an exercise to view progress';
+
+    if (!exercise) {
+        state.charts.progress.data.labels = [];
+        state.charts.progress.data.datasets[0].data = [];
+        state.charts.progress.update();
+        return;
+    }
+
+    // gather sessionLog entries for this exercise
+    const entries = state.sessionLog.filter(s => s.exercise === exercise).slice(-50);
+    const labels = entries.map(e => new Date(e.timestamp).toLocaleDateString());
+    const data = entries.map(e => e.weight);
+    state.charts.progress.data.labels = labels;
+    state.charts.progress.data.datasets[0].data = data;
+    state.charts.progress.update();
+}
+
+function addExercise() {
+    const name = document.getElementById('exerciseInput').value.trim();
+    const sets = parseInt(document.getElementById('setsInput').value) || 3;
+    const reps = parseInt(document.getElementById('repsInput').value) || 8;
+    if (!name) { showToast('⚠️ Enter an exercise name', 'warning'); return; }
+    const ex = { name, sets, reps };
+    state.workoutPlans[state.currentSplit].push(ex);
+    document.getElementById('exerciseInput').value = '';
+    document.getElementById('setsInput').value = '';
+    document.getElementById('repsInput').value = '';
+    renderWorkoutList();
+    updateExerciseSelector();
+    saveToStorage();
+    showToast('✅ Exercise added', 'success');
+}
+
+function renderWorkoutList() {
+    const list = document.getElementById('workoutList');
+    const arr = state.workoutPlans[state.currentSplit] || [];
+    if (arr.length === 0) {
+        list.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🏋️</div><div>No exercises added yet</div><div style="font-size:11px;margin-top:4px">Add exercises below</div></div>`;
+        return;
+    }
+    list.innerHTML = arr.map((ex, idx) => `
+        <div class="workout-item">
+            <div class="workout-item-left">
+                <div class="drag-handle">☰</div>
+                <div class="workout-info">
+                    <div class="workout-name">${ex.name}</div>
+                    <div class="workout-meta">${ex.sets} sets · ${ex.reps} reps</div>
+                </div>
+            </div>
+            <div class="workout-actions">
+                <button class="icon-btn edit" onclick="openEditExercise('${state.currentSplit}', ${idx})">✏️</button>
+                <button class="icon-btn" onclick="removeExercise('${state.currentSplit}', ${idx})">🗑️</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function openEditExercise(split, idx) {
+    const ex = state.workoutPlans[split][idx];
+    document.getElementById('modal-exercise-name').value = ex.name;
+    document.getElementById('modal-sets').value = ex.sets;
+    document.getElementById('modal-reps').value = ex.reps;
+    document.getElementById('modal-rest').value = ex.rest || '';
+    document.getElementById('modal-notes').value = ex.notes || '';
+    openModal('exerciseDetailModal');
+    // store edit context
+    state._editing = { split, idx };
+}
+
+function saveExerciseFromModal() {
+    const name = document.getElementById('modal-exercise-name').value.trim();
+    const sets = parseInt(document.getElementById('modal-sets').value) || 3;
+    const reps = parseInt(document.getElementById('modal-reps').value) || 8;
+    const rest = parseInt(document.getElementById('modal-rest').value) || 60;
+    const notes = document.getElementById('modal-notes').value || '';
+    if (!name) { showToast('⚠️ Enter exercise name', 'warning'); return; }
+    if (state._editing) {
+        const { split, idx } = state._editing;
+        state.workoutPlans[split][idx] = { name, sets, reps, rest, notes };
+        state._editing = null;
+    } else {
+        state.workoutPlans[state.currentSplit].push({ name, sets, reps, rest, notes });
+    }
+    closeModal('exerciseDetailModal');
+    renderWorkoutList();
+    updateExerciseSelector();
+    saveToStorage();
+    showToast('✅ Exercise saved', 'success');
+}
+
+function removeExercise(split, idx) {
+    state.workoutPlans[split].splice(idx, 1);
+    renderWorkoutList();
+    updateExerciseSelector();
+    saveToStorage();
+    showToast('Exercise removed', 'info');
+}
+
+function selectSplit(name, el) {
+    state.currentSplit = name;
+    document.getElementById('currentSplitName').textContent = name;
+    document.querySelectorAll('.split-chip').forEach(c => c.classList.remove('active'));
+    if (el) el.classList.add('active');
+    document.getElementById('activeSplitBadge').textContent = name;
+    renderWorkoutList();
+    updateExerciseSelector();
+}
+
+function addCustomSplit() {
+    const v = document.getElementById('customSplitInput').value.trim();
+    if (!v) { showToast('Enter split name', 'warning'); return; }
+    if (!state.workoutPlans[v]) state.workoutPlans[v] = [];
+    const chip = document.createElement('div');
+    chip.className = 'split-chip';
+    chip.textContent = v;
+    chip.dataset.split = v;
+    chip.onclick = () => selectSplit(v, chip);
+    document.getElementById('splitSelector').appendChild(chip);
+    document.getElementById('customSplitInput').value = '';
+    showToast('Custom split added', 'success');
+    saveToStorage();
+}
+
+function updateExerciseSelector() {
+    const sel = document.getElementById('exerciseSelector');
+    const all = new Set();
+    Object.values(state.workoutPlans).forEach(arr => arr.forEach(ex => all.add(ex.name)));
+    const arr = Array.from(all);
+    sel.innerHTML = `<option value="">— Select Exercise —</option>` + arr.map(a => `<option value="${a}">${a}</option>`).join('');
+}
+
+function logSession() {
+    const exercise = document.getElementById('exerciseSelector').value;
+    if (!exercise) { showToast('Select an exercise', 'warning'); return; }
+    const weight = parseFloat(document.getElementById('liftWeight').value) || 0;
+    const reps = parseInt(document.getElementById('liftReps').value) || 0;
+    const sets = parseInt(document.getElementById('liftSets').value) || 0;
+    const diff = state.selectedDifficulty || 'medium';
+    const entry = { exercise, weight, reps, sets, difficulty: diff, timestamp: Date.now() };
+    state.sessionLog.unshift(entry);
+    saveToStorage();
+    renderRecentSessions();
+    updateProgressChart();
+    showToast('Session logged', 'success');
+}
+
+function renderRecentSessions() {
+    const container = document.getElementById('recentSessions');
+    if (state.sessionLog.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="padding:12px"><div>No sessions logged yet</div></div>`;
+        return;
+    }
+    container.innerHTML = state.sessionLog.slice(0, 8).map(s => `
+        <div class="session-entry">
+            <div class="session-date">${new Date(s.timestamp).toLocaleDateString()}</div>
+            <div class="session-exercise">${s.exercise}</div>
+            <div class="session-stats">
+                <div class="session-stat stat-weight">${s.weight}kg</div>
+                <div class="session-stat stat-reps">${s.reps}r</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function setDifficulty(diff, el) {
+    state.selectedDifficulty = diff;
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    if (el) el.classList.add('active');
+}
+
+function setTimeFilter(f, btn) {
+    state.timeFilter = f;
+    document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    updateProgressChart();
+}
+
+function setWeightUnit(unit, btn) {
+    state.workoutWeightUnit = unit;
+    document.querySelectorAll('.progress-tile .unit-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+}
+
+// ===== MODALS & TOASTS =====
+function openModal(id) {
+    document.getElementById(id).classList.remove('hidden');
+}
+function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+}
+
+function showToast(text, type='info', timeout=3000) {
+    const container = document.getElementById('toastContainer');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<div class="toast-icon">${type==='success'?'✅':type==='warning'?'⚠️':'ℹ️'}</div><div class="toast-text">${text}</div>`;
+    container.appendChild(t);
+    setTimeout(() => { t.remove(); }, timeout);
+}
+
+</script>
+<script>
+// Register service worker and handle install prompt
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').then(reg => {
+            console.log('ServiceWorker registered', reg);
+        }).catch(err => console.warn('SW register failed', err));
+    });
+}
+
+// Optional install prompt handling
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // show a custom install UI here if desired
+    console.log('beforeinstallprompt fired');
+});
+
+// iOS guidance: users must add to home screen manually
+</script>
+
+</body>
+</html>
