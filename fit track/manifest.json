@@ -2,7 +2,7 @@
   "name": "FitTrack Pro",
   "short_name": "FitTrack",
   "description": "FitTrack Pro — offline-capable fitness dashboard",
-  "start_url": "./fittrack-dashboard.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

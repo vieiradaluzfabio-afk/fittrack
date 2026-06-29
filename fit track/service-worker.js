@@ -1,8 +1,8 @@
-const CACHE_NAME = 'fittrack-cache-v1';
+const CACHE_NAME = 'fittrack-cache-v2';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE_ASSETS = [
-  './fittrack-dashboard.html',
+  './index.html',
   './manifest.json',
   './offline.html',
   './icons/icon-192.svg',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', event => {
         const copy = res.clone();
         caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
         return res;
-      }).catch(() => caches.match('./fittrack-dashboard.html').then(r => r || caches.match(OFFLINE_URL)))
+      }).catch(() => caches.match('./index.html').then(r => r || caches.match(OFFLINE_URL)))
     );
     return;
   }
